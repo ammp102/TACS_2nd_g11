@@ -1,0 +1,37 @@
+TACS_202627_Assignment2.md
+
+# Compiled Java files
+*.class
+
+# Build output
+out/
+target/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Logs
+*.log
+
+# Temporary files
+*.tmp
+*.swp
+*.bak
+
+# Java crash logs
+hs_err_pid*
+
+# Environment / secrets
+.env
+.env.*
+
+# Gradle
+.gradle/
+
