@@ -1,0 +1,14 @@
+# Verifies: J1, J2, P1, P2, P3, P4
+# Config: CAPACITY=2, initial free_spaces=2, normal barrier travel (e.g., 500ms unscaled / 50ms at 10x)
+
+# --- J1: Vehicle 1 enters ---
+@0ms     entry_car_detected
+# Fake hardware replies with entry_barrier_opened after entry_barrier_cmd(OPEN)
+@1000ms  entry_car_cleared
+# Fake hardware replies with entry_barrier_closed after entry_barrier_cmd(CLOSE)
+
+# --- J2: Vehicle 1 exits ---
+@2500ms  exit_car_detected
+# Fake hardware replies with exit_barrier_opened after exit_barrier_cmd(OPEN)
+@3500ms  exit_car_cleared
+# Fake hardware replies with exit_barrier_closed after exit_barrier_cmd(CLOSE)
