@@ -1,0 +1,15 @@
+# Verifies: E3, P2, P6
+# Transitions added: EB7, EB9, XB4, XB6
+# Config: CAPACITY=2, initial free_spaces=2, PASSAGE_TIMEOUT=5000ms, ALARM_LIMIT=1000ms
+
+# --- Part A: Entry lane stall ---
+@0ms      entry_car_detected
+# Barrier confirms open ~500ms -> PassageTimer expires ~5500ms -> alarm(ON) by ~6500ms
+# Car finally clears at 7000ms
+@7000ms   entry_car_cleared
+
+# --- Part B: Exit lane stall ---
+@8500ms   exit_car_detected
+# Barrier confirms open ~9000ms -> PassageTimer expires ~14000ms -> alarm(ON) by ~15000ms
+# Car finally clears at 15500ms
+@15500ms  exit_car_cleared
