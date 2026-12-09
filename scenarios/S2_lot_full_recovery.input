@@ -1,0 +1,23 @@
+# Verifies: A1, A3, P1, P2, P3
+# Transitions added: EB3, EB4, LC2
+# Config: CAPACITY=2, initial free_spaces=2, normal barrier travel (~500ms unscaled)
+
+# --- Fill the lot: Car 1 enters (free_spaces: 2 -> 1) ---
+@0ms      entry_car_detected
+@1000ms   entry_car_cleared
+
+# --- Fill the lot: Car 2 enters (free_spaces: 1 -> 0) ---
+@2500ms   entry_car_detected
+@3500ms   entry_car_cleared
+
+# --- A1: Car 3 arrives when lot is full, then backs off ---
+@5000ms   entry_car_detected
+@6000ms   entry_car_cleared
+
+# --- J2: Car 1 exits (free_spaces: 0 -> 1) ---
+@7000ms   exit_car_detected
+@8000ms   exit_car_cleared
+
+# --- A3: Car 3 retries and enters (free_spaces: 1 -> 0) ---
+@9500ms   entry_car_detected
+@10500ms  entry_car_cleared
