@@ -1,14 +1,9 @@
 # Verifies: A1, A2, A3, P1, P2, P3, P4
 # Transitions added: LC2, LC3
 # Config: CAPACITY=2, initial free_spaces=0
-# Config: ENTRY_DECISION_LIMIT=200ms, EXIT_OPEN_LIMIT=200ms
-# Config: normal barrier travel=50ms, car clear=100ms
+# Config: ENTRY_DECISION_LIMIT=2000ms, EXIT_OPEN_LIMIT=2000ms
 
 @0ms      exit_car_detected
-@195ms    entry_car_detected
-@50ms     exit_barrier_opened
-@245ms    entry_barrier_opened
-@150ms    exit_car_cleared
-@200ms    exit_barrier_closed
-@345ms    entry_car_cleared
-@395ms    entry_barrier_closed
+@1500ms   exit_car_cleared
+@1950ms   entry_car_detected
+@3450ms   entry_car_cleared

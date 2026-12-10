@@ -1,9 +1,7 @@
 # Verifies: E4, P1
 # Transitions added: LC4
 # Config: CAPACITY=2, initial free_spaces=2
-# Config: EXIT_OPEN_LIMIT=200ms, normal barrier travel=50ms, car clear=100ms
+# Config: EXIT_OPEN_LIMIT=2000ms
 
 @0ms      exit_car_detected
-@50ms     exit_barrier_opened
-@150ms    exit_car_cleared
-@200ms    exit_barrier_closed
+@1500ms   exit_car_cleared

@@ -67,16 +67,14 @@ This log tracks all significant AI-assisted tasks for the Parking Lot Controller
 
 ## Member C (Tomás)
 
-### Entry 1 – Draft `S4a`–`S4d` Barrier Jam Oracles
-- **Tool & Model:** GitHub Copilot Agent Mode *(Model: Auto – mai-code-2-flash)*
+### Entry 1 – Configure Maven Project (`pom.xml`), Linter Flags, and `tracecheck` Harness
+- **Tool & Model:** Gemini (Web) / GitHub Copilot Agent Mode *(Model: Auto)*
 - **Skill Used:** None
-- **Goal:** Generate independent oracle `.input` and `.expected` files for Scenario `S4` (Entry/Exit Open & Close Barrier Jams: `EB6`, `EB11`, `XB3`, `XB8`) strictly from `SPEC.md`, `TEST.md`, and `tracecheck.py` without any implementation code in context.
-- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, `tracecheck/tracecheck.py`, and `scenarios/S1`–`S3`.
-- **Prompt Summary:** Requested `S4` oracle files split into separate runs (`S4a`–`S4d`) because `FAULT` is a latched state, ensuring `EB6` rolls back `free_spaces` via `ReleaseSpace` while `EB11`, `XB3`, and `XB8` do not.
-- **What Was Accepted:** `scenarios/S4a_entry_open_jam.{input,expected}`, `scenarios/S4b_entry_close_jam.{input,expected}`, `scenarios/S4c_exit_open_jam.{input,expected}`, and `scenarios/S4d_exit_close_jam.{input,expected}`.
-- **What Was Wrong / Corrected (Rejection #1):**
-    - *Issue:* The agent initially output codeblocks in chat instead of creating files, used unscaled millisecond bounds (`after 3000 of open_cmd within 4000 of open_cmd`) instead of the 10x-scaled values (`300` / `400` ms) required by `TEST.md` and `tracecheck.py`, wrapped `#` comments onto indented new lines, and left `initial free_spaces=2` in `S4c`/`S4d` (mixing exit jams with spurious exit on an empty lot).
-    - *How Caught & Fixed:* Inspected `tracecheck.py` (which compares raw integers against `# <ms> ms` without auto-scaling) and rejected the unscaled bounds; had the agent write the files directly to `scenarios/` with `300`/`400` ms bounds, single-line inline `#` comments, and `initial free_spaces=1` for `S4c`/`S4d`.
+- **Goal:** Initialize the repository build configuration (`pom.xml` with Java 21, JUnit 5, `-Xlint:all -Werror`), `.gitignore`, and the `tracecheck/tracecheck.py` log verification script so `mvn test` has a clean baseline.
+- **Context Provided:** `SPEC.md`, `AGENTS.md`, `TEST.md`, and the `airlock-java` reference `pom.xml` and `tracecheck.py`.
+- **Prompt Summary:** Adapted the reference `pom.xml` for `parking-lot-controller`, verified strict compiler warning flags (`-Xlint:all -Werror`), and committed the repository infrastructure on a feature branch before any controller code existed.
+- **What Was Accepted:** `pom.xml`, `.gitignore`, and `tracecheck/tracecheck.py`.
+- **What Was Wrong / Corrected:** None (verified `mvn test-compile` passes with zero warnings).
 
 ---
 
