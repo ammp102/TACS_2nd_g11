@@ -35,7 +35,10 @@ Key agent mistakes identified and corrected:
 > *"Driving the test-first plan and scenario oracles reinforced the critical importance of formal specifications. When prompting agents for test oracles, without strict temporal boundary definitions, agents write expected outputs that accommodate the code's bugs rather than enforcing system requirements. Catching missing internal protocol messages in early iterations demonstrated that agentic generation requires rigorous human-in-the-loop review."*
 
 ### Carlos
-> *"Focusing on the active-object architecture and state machine implementation showed how powerful pure decision functions are in embedded systems. Verifying the Java records and pattern-matching switch statements against the Mermaid diagrams allowed us to guarantee line-by-line conformance with SPEC.md Section 5.2. Having SpotBugs and strict compiler checks automated in Maven saved hours of debugging."*
+> *"Building the Java active object skeleton and implementing the state-machine transitions test-first showed how cleanly separating pure decision functions (*Logic.java)from (*Runner.java) worked well for us.
+Translating the state diagrams from SPEC.md one scenario at a time made it easy to trace every timer ID, actuator command, and ignored event against tracecheck.py. 
+Working with the AI agent sped up the learning process, though I had to step in to replace a broken Maven/JDK setup and align early oracle logs with our message catalog.
+"*
 
 ### Tomás
 > *"Building the Maven infrastructure, CI pipeline, and concurrent stress oracles (`S5`–`S7`) highlighted how fragile multi-threaded tests can be when timing isn't scaled properly. Spotting the agent's faulty assumptions regarding concurrent event ordering in `S5b` proved that understanding the oracle matcher (`tracecheck`) is essential when verifying non-deterministic thread interleavings."*
