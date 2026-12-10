@@ -1,31 +1,48 @@
-# Retrospective – Group 11 (Parking Lot Controller)
+# Project Retrospective – Group 11 (Parking Lot Controller)
 
-## What Worked Well
-- **Architecture Separation (`*Logic.java` vs. `*Runner.java`):** Keeping the state machines (`EntryBarrierLogic`, `ExitBarrierLogic`, `LotCoordinatorLogic`) as pure functions separate from the OS threads and `ArrayBlockingQueue` wrappers made line-by-line review against `SPEC.md` straightforward and kept concurrency isolated in `LotCoordinator`.
-- **Test-First (`Red → Green`) Incrementality:** Writing `.input` and `.expected` scenarios from `SPEC.md` before coding each transition prevented the agent from generating monolithic, unverified state machines and made `tracecheck.py` immediately expose missing or misordered events.
-- **Explicit Guardrails (`AGENTS.md`):** Specifying forbidden constructs (unbounded queues, shared mutable state, clock calls inside decision functions) kept generated code aligned with the `airlock` reference architecture.
+## 1. What Worked Well
 
-## What Did Not Work Well
-- **JDK Versioning & Project Layout:** Local JDK versions (Java 11 vs. Java 21) conflicted with Maven, and placing `ScenarioTest.java` under `src/main/java` temporarily blocked `mvn test` compilation.
-- **Early Oracle / Design Drift:** Initial scenario expected logs (`S1` and `S2`) were drafted before `SPEC.md` Section 5 (Design) was finalized, omitting internal coordinator messages (`ReserveSpace`, `SpaceReserved`, `ReleaseSpace`, `SpaceCountUpdated`) and placing timing bounds inside `#` comments where `tracecheck.py` ignored them.
-
-## What We Would Improve
-- **Lock Down the Message Catalog Before Drafting Oracles:** Finalize all internal messages and `tracecheck` timing syntax in `SPEC.md` Section 5.4 before writing scenario `.expected` files so oracles do not need post-alignment.
-- **Verify CI & Directory Layout Early:** Confirm the standard Maven directory layout (`src/main/java` vs. `src/test/java`) and Java 21 toolchain on Day 1 so every branch runs `mvn test` cleanly from the start.
-
-## Human–Agent Collaboration
-- Humans owned the specification (`SPEC.md`), temporal properties (`P1`–`P6`), test plan (`TEST.md`), and final code reviews, while AI agents (Gemini / Copilot / Claude) generated the Java 21 skeleton, test harness, and incremental state-transition implementations one scenario at a time.
-- Rotating roles between oracle authoring, controller implementation, and code review ensured that the person writing or reviewing an expected log did not blindly copy agent-generated code behavior.
-
-## Agent Mistakes Caught & How They Were Fixed
-1. **Commented-Out Timing Assertions in `S1` & `S2` Oracles:** The agent placed `within ENTRY_DECISION_LIMIT` / `within EXIT_OPEN_LIMIT` inside `#` comments and omitted internal coordinator messages; fixed by converting them into active `tracecheck.py` assertions (`@ d1`, `within 200 of d1`).
-2. **Incomplete `SPEC.md` Transition IDs & Branch Naming:** Initial `TEST.md` left transition IDs as `TBD` and used day-based branch names (`oracles/day3-s2-s3`); updated to exact IDs (`EB1`–`EB12`, `XB1`–`XB9`, `LC1`–`LC4`) and feature-based branches.
-3. **Environment & Build Assumptions:** The agent assumed Maven defaulted to Java 21 and that `mvn test` could run while `ScenarioTest.java` was still in `src/main/java`; resolved by upgrading to JDK 21 and compiling isolated units with `javac --release 21 -Xlint:all -Werror`.
-4. **Concurrency & State-Ownership Violations:** Agents introduced rogue `SpaceCountUpdated` logging in `EntryBarrierLogic`, causally impossible `or` branches in `S5`, and uncaught queue-timeout exceptions in timer threads; all were caught in code/oracle review against `SPEC.md` and `AGENTS.md`.
+- **Model-Driven & Test-First Development:** Specifying the state machines (`EB1`–`EB12`, `XB1`–`XB9`, `LC1`–`LC4`) and temporal properties (`P1`–`P6`) in `SPEC.md` before coding gave the team and AI agents clear contracts. Writing test oracles (`.input` and `.expected`) before touching controller code prevented regression bugs and test pollution.
+- **Pure Decision Functions:** Decoupling state transition logic into pure functions without I/O or threads (`EntryBarrierLogic`, `ExitBarrierLogic`, `LotCoordinatorLogic`) made the controller completely deterministic, straightforward to unit test, and easy to review against the Mermaid state diagrams.
+- **Tracecheck & Event Logging:** The line-by-line event log comparison via `tracecheck.py` caught subtle causal ordering defects in concurrent execution (such as `S5` concurrent entry and exit) that standard assertion tests would easily miss.
+- **Automated Verification Gate:** Embedding SpotBugs, strict compiler warnings (`-Xlint:all -Werror`), programmatic safety checks (`checkP1Safety`, `checkP2Safety`), and JUnit 5 in a single `mvn clean test` command provided instant verification.
+- **Architecture Separation (`*Logic.java` vs. `*Runner.java`):** Keeping state machines purely functional while isolating active-object OS threads and bounded blocking queues (`ArrayBlockingQueue`) in runner classes kept concurrency strictly bounded and easy to reason about.
 
 ---
 
-## Personal Reflections
+## 2. What Did Not Work Well & Challenges Faced
+
+- **Agent Hallucinations in Concurrency Oracles:** In early scenario drafts (`S5` and `S7`), AI agents generated physically or causally impossible event orders (e.g., releasing spaces before barrier closing confirmation or simultaneously scheduling contradictory sensor triggers). Human review of `tracecheck.py`'s `align()` algorithm was necessary to reject and correct them.
+- **Timer Sharing & State Leaks:** The initial agent implementation shared a single `TimerService` instance across both barriers and used an artificial `100_000L` timer ID offset. This broke the rule against shared mutable state between independent barrier lanes and was subsequently refactored to give each barrier its own decoupled timer service.
+- **Missing Transitions in Incomplete Slices:** Generating state machines across incremental iterations left edge-case transitions unhandled (such as `EB6`, `EB7`, `EB9`, and `EB11` in `EntryBarrierLogic.java`), causing silent test timeouts during passage stall and barrier jam tests until audited against `SPEC.md`.
+- **Early Oracle / Design Drift:** Initial scenario expected logs (`S1` and `S2`) were drafted before `SPEC.md` Section 5 (Design) was finalized, omitting internal coordinator messages (`ReserveSpace`, `SpaceReserved`, `ReleaseSpace`, `SpaceCountUpdated`) and placing timing bounds inside `#` comments where `tracecheck.py` ignored them.
+- **JDK Versioning & Project Layout:** Local JDK versions (Java 11 vs. Java 21) conflicted with Maven, and placing `ScenarioTest.java` under `src/main/java` temporarily blocked `mvn test` compilation.
+
+---
+
+## 3. What We Would Improve
+
+- **Lock Down the Message Catalog Before Drafting Oracles:** Finalize all internal messages and `tracecheck` timing syntax in `SPEC.md` Section 5.4 before writing scenario `.expected` files so oracles do not need post-alignment.
+- **Verify CI & Directory Layout Early:** Confirm standard Maven directory layout (`src/main/java` vs. `src/test/java`) and Java 21 toolchain on Day 1 so every branch runs `mvn test` cleanly from the start.
+- **Automate Expected-Log Validation:** Run syntax and sanity linters on `.expected` files (e.g., verifying `@ label` vs `label:` anchor syntax) before committing them to avoid syntax parsing aborts.
+
+---
+
+## 4. Human-Agent Collaboration & Mistakes Caught
+
+The team operated under a clear division of roles: human engineers owned specifications, requirements, design review, and final acceptance, while AI agents assisted with drafting scenario templates, boilerplate active-object scaffolding, and pure function stubs.
+
+Key agent mistakes identified and corrected:
+1. **Commented-Out Timing Assertions in `S1` & `S2` Oracles:** The agent placed `within ENTRY_DECISION_LIMIT` / `within EXIT_OPEN_LIMIT` inside `#` comments and omitted internal coordinator messages; fixed by converting them into active `tracecheck.py` assertions (`d1:`, `within 200 of d1`).
+2. **Missing Coordinator Protocol Messages:** The agent omitted internal coordinator messages (`ReserveSpace`, `SpaceReserved`, `ReleaseSpace`) in the initial `S1` expected log.
+3. **Causally Impossible Concurrency Branches:** In `S5a` and `S5b`, the agent placed `ReleaseSpace` prior to `exit_barrier_closed`, omitted `entry_display(IDLE)` transitions, and misaligned concurrent timestamps.
+4. **Invalid Transition Triggers Under Idle Lane:** In `S7`, the agent scheduled duplicate `exit_car_detected` while the lane was `IDLE`, causing the barrier to open rather than testing the ignored-event transition (`XB9`).
+5. **Shared Timer Mutex:** The agent created a single shared `TimerService` with locks across barrier runners, violating the active-object isolation principle.
+6. **Unimplemented Entry Barrier Fault Transitions:** The agent omitted `EB6`, `EB7`, `EB9`, and `EB11` in `EntryBarrierLogic`, leaving timer expiration events unhandled.
+
+---
+
+## 5. Personal Reflections
 
 ### Member A – Andre
 Starting in the Oracles role—drafting the requirements, temporal properties (`P1`–`P6`), `TEST.md`, and the `S1`–`S3` scenarios—forced me to think about timing bounds and edge cases before any code existed. When I rotated into implementing `LotCoordinatorLogic.java` (`LC1`–`LC4`), keeping the decision function pure made it straightforward to enforce `0 <= freeSpaces <= capacity` and verify every transition with unit tests. Working with AI agents sped up drafting and scripting, but I still had to review every output carefully: fixing branch names, aligning oracle logs with Section 5's message catalog, catching build blockers from misplaced test files, and resolving merge conflicts cleanly against `main`.
@@ -38,4 +55,4 @@ Building the Java active object skeleton and implementing the state-machine tran
 ---
 
 ### Member C – Tomás
-*(Write 3–5 sentences on your experience with repository/CI setup, concurrency/fault scenarios, and verifying code against `SPEC.md`.)*
+Configuring the initial build infrastructure, CI pipeline, and complex concurrency/boundary stress oracles (`S5`–`S7`) highlighted how fragile multi-threaded verification can be when timing isn't tightly scaled. Spotting agent hallucinations in concurrent event ordering—such as premature space releases before barrier closures or misplaced duplicate sensor triggers in `S7`—proved that deep knowledge of the `tracecheck` alignment matcher is essential. Rigorous adherence to `SPEC.md` and automated quality gates ensured our active objects remained strictly decoupled without race conditions.
