@@ -39,8 +39,29 @@ This log tracks all significant AI-assisted tasks for the Parking Lot Controller
 
 ---
 
-## Member B
-*(To be filled by Member B – Design, Java Skeleton, `S1` Controller, and Infra rotation)*
+## Member B (Carlos)
+
+### Entry 1 – Generate Java 21 Active-Object Skeleton & Stubbed State Machines
+- **Tool & Model:** Gemini
+- **Skill Used:** None
+- **Goal:** Generate the initial Java 21 project skeleton following the `airlock` active-object architecture (separate `*Logic.java` pure decision functions and `*Runner.java` OS threads with bounded `ArrayBlockingQueue`s) with stubbed decision methods for the Red-phase baseline.
+- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, `pom.xml`, and `tracecheck/tracecheck.py`.
+- **Prompt Summary:** Requested the Java 21 skeleton, reviewed why the decision functions were stubbed (for Red-first verification) and whether all files were necessary, and chose to keep the separated `*Logic.java` / `*Runner.java` layout.
+- **What Was Accepted:** `Config.java`, `Message.java`, `Action.java`, `EventLogger.java`, `TimerService.java`, stubbed `EntryBarrierLogic.java`, `ExitBarrierLogic.java`, `LotCoordinatorLogic.java`, thread wrappers (`*Runner.java`), `ParkingLotController.java`, and `ScenarioTest.java`.
+- **What Was Wrong / Corrected (Rejection #1):**
+  - *Issue:* Attempted to build the skeleton with `apt`-installed Maven, which bound to an older default JDK (`release version 21 not supported`) and pulled heavy plugin caches.
+  - *How Caught & Fixed:* Rejected the Maven build setup, purged Maven and `~/.m2`, and replaced it with a single-command shell runner (`test.sh`) using `javac --release 21 -Xlint:all -Werror` and `junit-platform-console-standalone-1.11.4.jar`.
+
+### Entry 2 – Adapt `S1` Expected Log & Implement `S1` Main-Path Transitions (Green)
+- **Tool & Model:** Gemini
+- **Skill Used:** None
+- **Goal:** Align `scenarios/S1_main_path.expected` with `SPEC.md` message names and `tracecheck.py` timing syntax, then implement the `S1` main-path transitions (`EB1`, `EB2`, `EB5`, `EB8`, `EB10`, `LC1`, `XB1`, `XB2`, `XB5`, `XB7`, `LC3`) to pass `S1` test-first.
+- **Context Provided:** Draft `S1_main_path.expected`, `SPEC.md` Section 5.2/5.4, `TEST.md`, and the Java 21 skeleton.
+- **Prompt Summary:** Provided the initial `S1` expected log for adaptation, verified pre-implementation Red-phase steps, and requested the `S1` Green implementation across the three `*Logic.java` files.
+- **What Was Accepted:** Adapted `scenarios/S1_main_path.expected` (with `ReserveSpace`, `SpaceReserved`, `ReleaseSpace`, `@ d1`/`@ d2` anchors, and `within 200 of d1`/`d2` bounds) and the pure `S1` state-transition implementations in `EntryBarrierLogic`, `ExitBarrierLogic`, and `LotCoordinatorLogic`.
+- **What Was Wrong / Corrected (Rejection #2):**
+  - *Issue:* The draft `S1_main_path.expected` placed `within ENTRY_DECISION_LIMIT` and `within EXIT_OPEN_LIMIT` inside `#` comments and used `SpaceCountUpdated(...)` instead of the `LotCoordinator` messages defined in `SPEC.md` Section 5.4, which would prevent `tracecheck.py` from enforcing `P3` and `P4`.
+  - *How Caught & Fixed:* Caught during pre-Green oracle review; moved the scaled timing bounds (`within 200 of d1`, `within 200 of d2`) into active `tracecheck` assertions and aligned message names with `Message.java` before running the Green build.
 
 ---
 
