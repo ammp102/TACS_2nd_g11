@@ -1,0 +1,21 @@
+# Verifies: A2, P1, P2, P3, P4
+# Transitions added: LC1, LC3
+
+entry_detected: entry_car_detected
+ReserveSpace
+SpaceCountUpdated(0)                         # P1
+SpaceReserved
+entry_display(ENTER)
+entry_open: entry_barrier_cmd(OPEN) within 200 of entry_detected
+exit_detected: exit_car_detected
+exit_open: exit_barrier_cmd(OPEN) within 200 of exit_detected
+entry_barrier_opened
+exit_barrier_opened
+entry_car_cleared
+entry_barrier_cmd(CLOSE)
+exit_car_cleared
+exit_barrier_cmd(CLOSE)
+entry_barrier_closed
+exit_barrier_closed
+ReleaseSpace
+SpaceCountUpdated(1)                         # P1

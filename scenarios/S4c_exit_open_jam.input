@@ -1,0 +1,7 @@
+# Verifies: E2, P1, P4, P5
+# Transitions added: XB3
+# Config: CAPACITY=2, initial free_spaces=1
+# Config: BARRIER_TIMEOUT=300ms, ALARM_LIMIT=100ms, normal barrier travel=50ms
+# Fault hook: suppress exit_barrier_opened
+
+@0ms      exit_car_detected

@@ -1,0 +1,10 @@
+# Verifies: E2, P1, P2, P5
+# Transitions added: XB8
+
+exit_car_detected
+exit_barrier_cmd(OPEN)
+exit_barrier_opened
+exit_car_cleared
+close_cmd: exit_barrier_cmd(CLOSE)           # P2: CLOSE only after exit_car_cleared
+BarrierTimerExpired
+alarm(ON) after 300 of close_cmd within 400 of close_cmd # XB8: P5
