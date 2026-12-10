@@ -1,0 +1,15 @@
+# Verifies: E1, P1, P2, P5
+# Transitions added: EB11
+
+entry_car_detected
+ReserveSpace
+SpaceCountUpdated(1)                         # P1: 0 <= 1 <= 2
+SpaceReserved
+entry_display(ENTER)
+entry_barrier_cmd(OPEN)
+entry_barrier_opened
+entry_car_cleared
+close_cmd: entry_barrier_cmd(CLOSE)          # P2: CLOSE only after entry_car_cleared
+BarrierTimerExpired
+alarm(ON) after 300 of close_cmd within 400 of close_cmd # EB11: P5
+entry_display(FAULT)                         # EB11: no ReleaseSpace; free_spaces remains 1

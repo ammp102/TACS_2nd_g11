@@ -1,0 +1,40 @@
+# Verifies: A1, A2, A3, P1, P2, P3, P4
+# Transitions added: LC2, LC3
+
+# Alternative 1: ReserveSpace/LotFull is processed before exit ReleaseSpace.
+exit_detected: exit_car_detected
+exit_open: exit_barrier_cmd(OPEN) within 200 of exit_detected
+exit_barrier_opened
+exit_car_cleared
+entry_detected: entry_car_detected
+ReserveSpace
+LotFull
+entry_full: entry_display(FULL) within 200 of entry_detected
+exit_barrier_cmd(CLOSE)
+exit_barrier_closed
+ReleaseSpace
+SpaceCountUpdated(1)                         # P1
+entry_car_cleared
+entry_display(IDLE)
+
+or
+# Alternative 2: exit ReleaseSpace is processed before ReserveSpace.
+exit_detected: exit_car_detected
+exit_open: exit_barrier_cmd(OPEN) within 200 of exit_detected
+exit_barrier_opened
+exit_car_cleared
+entry_detected: entry_car_detected
+exit_barrier_cmd(CLOSE)
+exit_barrier_closed
+ReleaseSpace
+SpaceCountUpdated(1)                         # P1
+ReserveSpace
+SpaceCountUpdated(0)                         # P1
+SpaceReserved
+entry_display(ENTER)
+entry_open: entry_barrier_cmd(OPEN) within 200 of entry_detected
+...
+entry_barrier_opened
+entry_car_cleared
+entry_barrier_cmd(CLOSE)
+entry_barrier_closed

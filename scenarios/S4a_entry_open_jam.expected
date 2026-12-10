@@ -1,0 +1,14 @@
+# Verifies: E1, P1, P5
+# Transitions added: EB6, LC3
+
+entry_car_detected
+ReserveSpace
+SpaceCountUpdated(1)                         # P1: 0 <= 1 <= 2
+SpaceReserved
+entry_display(ENTER)
+open_cmd: entry_barrier_cmd(OPEN)            # P3 and P5
+BarrierTimerExpired
+alarm(ON) after 300 of open_cmd within 400 of open_cmd # EB6: P5, alarm within BARRIER_TIMEOUT + ALARM_LIMIT
+entry_display(FAULT)                         # EB6
+ReleaseSpace
+SpaceCountUpdated(2)                         # EB6/LC3: open jam rolls back to 2

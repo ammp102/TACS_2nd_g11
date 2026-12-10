@@ -1,0 +1,11 @@
+# Verifies: E4, P1
+# Transitions added: LC4
+
+exit_car_detected
+exit_open: exit_barrier_cmd(OPEN) within 200 of exit_car_detected
+exit_barrier_opened
+exit_car_cleared
+exit_barrier_cmd(CLOSE)                      # P2: close occurs after exit_car_cleared
+exit_barrier_closed
+ReleaseSpace
+SpuriousExitIgnored                          # LC4: free_spaces remains 2

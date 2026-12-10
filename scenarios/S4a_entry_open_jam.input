@@ -1,0 +1,7 @@
+# Verifies: E1, P1, P5
+# Transitions added: EB6, LC3
+# Config: CAPACITY=2, initial free_spaces=2
+# Config: BARRIER_TIMEOUT=300ms, ALARM_LIMIT=100ms, normal barrier travel=50ms
+# Fault hook: suppress entry_barrier_opened
+
+@0ms      entry_car_detected

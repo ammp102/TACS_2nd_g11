@@ -1,0 +1,59 @@
+# Verifies: J1, J2, A1, A2, P1-P4
+# Transitions added: EB12, XB9
+
+# 2 -> 1.
+entry_car_detected
+ReserveSpace
+SpaceCountUpdated(1)                         # P1
+SpaceReserved
+entry_display(ENTER)
+entry_barrier_cmd(OPEN)
+entry_barrier_opened
+entry_car_cleared
+entry_barrier_cmd(CLOSE)
+entry_barrier_closed
+entry_display(IDLE)                          # EB10
+
+# 1 -> 0.
+entry_car_detected
+ReserveSpace
+SpaceCountUpdated(0)                         # P1
+SpaceReserved
+entry_display(ENTER)
+entry_barrier_cmd(OPEN)
+entry_barrier_opened
+entry_car_cleared
+entry_barrier_cmd(CLOSE)
+entry_car_detected                           # EB12: duplicate ignored while CLOSING
+entry_barrier_closed
+entry_display(IDLE)                          # EB10
+
+# Lot-full entry concurrently with exit: 0 -> 1.
+entry_car_detected
+ReserveSpace
+LotFull
+entry_display(FULL)
+exit_car_detected
+exit_barrier_cmd(OPEN)
+exit_barrier_opened
+entry_car_cleared
+entry_display(IDLE)
+exit_car_cleared
+exit_barrier_cmd(CLOSE)
+exit_car_detected                           # XB9: duplicate ignored while CLOSING
+exit_barrier_closed
+ReleaseSpace
+SpaceCountUpdated(1)                         # P1
+
+# Entry retry: 1 -> 0.
+entry_car_detected
+ReserveSpace
+SpaceCountUpdated(0)                         # P1
+SpaceReserved
+entry_display(ENTER)
+entry_barrier_cmd(OPEN)
+entry_barrier_opened
+entry_car_cleared
+entry_barrier_cmd(CLOSE)
+entry_barrier_closed
+entry_display(IDLE)                          # EB10

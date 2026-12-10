@@ -1,0 +1,7 @@
+# Verifies: E2, P1, P4, P5
+# Transitions added: XB3
+
+exit_car_detected
+open_cmd: exit_barrier_cmd(OPEN)             # P4
+BarrierTimerExpired
+alarm(ON) after 300 of open_cmd within 400 of open_cmd # XB3: P5
