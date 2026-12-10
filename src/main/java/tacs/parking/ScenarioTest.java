@@ -32,6 +32,12 @@ class ScenarioTest {
         runScenario("S1_main_path");
     }
 
+    @Test
+    void testS2LotFullRecovery() throws Exception {
+        // Verifies: S2, A1, A3, P1, P2, P3, P4
+        runScenario("S2_lot_full_recovery");
+    }
+
     private void runScenario(String scenarioName) throws Exception {
         Path inputPath = Path.of("scenarios", scenarioName + ".input");
         Path expectedPath = Path.of("scenarios", scenarioName + ".expected");

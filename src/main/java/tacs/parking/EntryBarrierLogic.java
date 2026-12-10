@@ -3,15 +3,16 @@ package tacs.parking;
 import java.util.List;
 
 /**
- * Pure decision function for EntryBarrier (S1: EB1, EB2, EB5, EB8, EB10).
+ * Pure decision function for EntryBarrier (S1-S2: EB1, EB2, EB3, EB4, EB5, EB8, EB10).
  * No I/O, threads, locks, or clock calls allowed.
- * Implements: SPEC.md Section 5.2 (EntryBarrier), J1, P2, P3
+ * Implements: SPEC.md Section 5.2 (EntryBarrier), J1, A1, P2, P3
  */
 public final class EntryBarrierLogic {
 
     public enum Phase {
         IDLE,
         WAIT_SPACE,
+        FULL_HOLD,
         OPENING,
         OPEN_WAIT_CLEAR,
         STALLED,
@@ -54,6 +55,23 @@ public final class EntryBarrierLogic {
                             new Action.EntryDisplayCmd(Action.DisplayState.ENTER),
                             new Action.EntryBarrierCmd(Action.BarrierDirection.OPEN),
                             new Action.StartBarrierTimer(timerId)
+                    ));
+                }
+                // Implements: EB3 (Lot full -> display FULL, hold closed -> A1, P3)
+                if (event instanceof Message.LotFull) {
+                    State next = new State(Phase.FULL_HOLD, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.EntryDisplayCmd(Action.DisplayState.FULL)
+                    ));
+                }
+                yield new DecisionResult(state, List.of());
+            }
+            case FULL_HOLD -> {
+                // Implements: EB4 (Rejected car backs away -> reset display to IDLE -> A1)
+                if (event instanceof Message.EntryCarCleared) {
+                    State next = new State(Phase.IDLE, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.EntryDisplayCmd(Action.DisplayState.IDLE)
                     ));
                 }
                 yield new DecisionResult(state, List.of());

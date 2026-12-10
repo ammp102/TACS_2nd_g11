@@ -4,6 +4,7 @@
 # --- J1: Vehicle Entry ---
 entry_car_detected @ d1
 ReserveSpace
+SpaceCountUpdated(1)
 SpaceReserved
 entry_display(ENTER)
 entry_barrier_cmd(OPEN) within 200 of d1
@@ -19,5 +20,6 @@ exit_barrier_cmd(OPEN) within 200 of d2
 exit_barrier_opened
 exit_car_cleared
 exit_barrier_cmd(CLOSE)
-exit_barrier_closed
+entry_barrier_closed
 ReleaseSpace
+SpaceCountUpdated(2)
