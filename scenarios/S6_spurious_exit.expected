@@ -1,8 +1,8 @@
 # Verifies: E4, P1
 # Transitions added: LC4
 
-exit_car_detected
-exit_open: exit_barrier_cmd(OPEN) within 200 of exit_car_detected
+exit_det: exit_car_detected
+exit_open: exit_barrier_cmd(OPEN) within 200 of exit_det
 exit_barrier_opened
 exit_car_cleared
 exit_barrier_cmd(CLOSE)                      # P2: close occurs after exit_car_cleared

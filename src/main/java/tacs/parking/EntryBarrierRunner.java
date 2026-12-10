@@ -11,7 +11,7 @@ import java.util.function.Consumer;
 public final class EntryBarrierRunner implements Runnable {
     private final ArrayBlockingQueue<Message> inbox;
     private final Config config;
-    private final EventLogger logger;
+    private final Consumer<String> logSink;
     private final TimerService timerService;
     private final Consumer<Action> actuatorSink;
     private Consumer<Message> coordinatorSink;
@@ -20,13 +20,13 @@ public final class EntryBarrierRunner implements Runnable {
 
     public EntryBarrierRunner(
             Config config,
-            EventLogger logger,
+            Consumer<String> logSink,
             TimerService timerService,
             Consumer<Action> actuatorSink
     ) {
         this.inbox = new ArrayBlockingQueue<>(config.queueCapacity());
         this.config = config;
-        this.logger = logger;
+        this.logSink = logSink;
         this.timerService = timerService;
         this.actuatorSink = actuatorSink;
     }
@@ -76,7 +76,7 @@ public final class EntryBarrierRunner implements Runnable {
                 if (msg == null) {
                     continue;
                 }
-                logger.log(msg.toLogString());
+                logSink.accept(msg.toLogString());
                 EntryBarrierLogic.DecisionResult result = EntryBarrierLogic.step(state, msg);
                 state = result.nextState();
                 for (Action action : result.actions()) {
@@ -92,15 +92,15 @@ public final class EntryBarrierRunner implements Runnable {
     private void executeAction(Action action) {
         switch (action) {
             case Action.EntryBarrierCmd cmd -> {
-                logger.log(cmd.toLogString());
+                logSink.accept(cmd.toLogString());
                 actuatorSink.accept(cmd);
             }
             case Action.EntryDisplayCmd disp -> {
-                logger.log(disp.toLogString());
+                logSink.accept(disp.toLogString());
                 actuatorSink.accept(disp);
             }
             case Action.AlarmCmd alarm -> {
-                logger.log(alarm.toLogString());
+                logSink.accept(alarm.toLogString());
                 actuatorSink.accept(alarm);
             }
             case Action.SendToCoordinator send -> {
@@ -122,7 +122,7 @@ public final class EntryBarrierRunner implements Runnable {
                     new Message.PassageTimerExpired(t.timerId())
             );
             case Action.CancelPassageTimer t -> timerService.cancel(t.timerId());
-            case Action.LogEvent ev -> logger.log(ev.text());
+            case Action.LogEvent ev -> logSink.accept(ev.text());
             default -> throw new IllegalStateException("Unexpected action for EntryBarrier: " + action);
         }
     }

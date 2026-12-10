@@ -2,7 +2,7 @@
 # Expected event sequence with active tracecheck temporal bounds (10x scale: 200ms = 2000ms unscaled)
 
 # --- J1: Vehicle Entry ---
-entry_car_detected @ d1
+d1: entry_car_detected
 ReserveSpace
 SpaceReserved
 entry_display(ENTER)
@@ -14,7 +14,7 @@ entry_barrier_closed
 entry_display(IDLE)
 
 # --- J2: Vehicle Exit ---
-exit_car_detected @ d2
+d2: exit_car_detected
 exit_barrier_cmd(OPEN) within 200 of d2
 exit_barrier_opened
 exit_car_cleared
