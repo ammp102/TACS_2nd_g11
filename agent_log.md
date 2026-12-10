@@ -65,5 +65,41 @@ This log tracks all significant AI-assisted tasks for the Parking Lot Controller
 
 ---
 
-## Member C
-*(To be filled by Member C – Repo/CI/Linter setup, `airlock` harness, `S4`–`Sn` Oracles rotation)*
+## Member C (Tomás)
+
+### Entry 1 – Draft `S4a`–`S4d` Barrier Jam Oracles
+- **Tool & Model:** GitHub Copilot Agent Mode *(Model: Auto – mai-code-2-flash)*
+- **Skill Used:** None
+- **Goal:** Generate independent oracle `.input` and `.expected` files for Scenario `S4` (Entry/Exit Open & Close Barrier Jams: `EB6`, `EB11`, `XB3`, `XB8`) strictly from `SPEC.md`, `TEST.md`, and `tracecheck.py` without any implementation code in context.
+- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, `tracecheck/tracecheck.py`, and `scenarios/S1`–`S3`.
+- **Prompt Summary:** Requested `S4` oracle files split into separate runs (`S4a`–`S4d`) because `FAULT` is a latched state, ensuring `EB6` rolls back `free_spaces` via `ReleaseSpace` while `EB11`, `XB3`, and `XB8` do not.
+- **What Was Accepted:** `scenarios/S4a_entry_open_jam.{input,expected}`, `scenarios/S4b_entry_close_jam.{input,expected}`, `scenarios/S4c_exit_open_jam.{input,expected}`, and `scenarios/S4d_exit_close_jam.{input,expected}`.
+- **What Was Wrong / Corrected (Rejection #1):**
+    - *Issue:* The agent initially output codeblocks in chat instead of creating files, used unscaled millisecond bounds (`after 3000 of open_cmd within 4000 of open_cmd`) instead of the 10x-scaled values (`300` / `400` ms) required by `TEST.md` and `tracecheck.py`, wrapped `#` comments onto indented new lines, and left `initial free_spaces=2` in `S4c`/`S4d` (mixing exit jams with spurious exit on an empty lot).
+    - *How Caught & Fixed:* Inspected `tracecheck.py` (which compares raw integers against `# <ms> ms` without auto-scaling) and rejected the unscaled bounds; had the agent write the files directly to `scenarios/` with `300`/`400` ms bounds, single-line inline `#` comments, and `initial free_spaces=1` for `S4c`/`S4d`.
+
+---
+
+### Entry 2 – Draft `S5a` & `S5b` Concurrent Entry/Exit Oracles
+- **Tool & Model:** GitHub Copilot Agent Mode *(Model: Auto – mai-code-2-flash)*
+- **Skill Used:** None
+- **Goal:** Write independent oracle `.input` and `.expected` files for Scenario `S5` (concurrent entry and exit when `free_spaces=1` in `S5a` and `free_spaces=0` in `S5b`) using `tracecheck.py`'s `or` syntax for valid concurrent interleavings.
+- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, `tracecheck/tracecheck.py`, and `scenarios/S1`–`S4`.
+- **Prompt Summary:** Requested `S5a_free_one.{input,expected}` and `S5b_free_zero.{input,expected}` covering `LC1`, `LC2`, and `LC3` under concurrent lane execution.
+- **What Was Accepted:** `scenarios/S5a_free_one.{input,expected}` and `scenarios/S5b_free_zero.{input,expected}`.
+- **What Was Wrong / Corrected (Rejection #2):**
+    - *Issue:* Three defects were caught during oracle review: (1) a typo (`exit_car_car_detected`) in `S5b_free_zero.expected`; (2) causally impossible `or` branches placing `ReleaseSpace` before `exit_barrier_closed` (`XB7` only emits `ReleaseSpace` after closing); and (3) simultaneous `@0ms` timestamps in `S5a.input` paired with a sequential `S5a.expected` that placed `entry_barrier_closed` (`200ms`) before `exit_barrier_opened` (`50ms`), which fails `tracecheck.py`'s top-to-bottom `align()` matcher.
+    - *How Caught & Fixed:* Traced `align()` in `tracecheck.py` against `SPEC.md` Section 5.2 (`XB7`, `EB1`); rejected the broken branches, staggered `S5a.input` exit timestamps by `+10ms` (`@10ms`, `@60ms`, `@160ms`, `@210ms`) for a deterministic chronological log, and staggered `S5b.input` (`@0ms` exit vs `@195ms` entry) so both `or` branches (`ReserveSpace` before vs. after `ReleaseSpace`) are genuinely reachable in valid chronological order.
+
+---
+
+### Entry 3 – Draft `S6` Spurious Exit & `S7` Boundary Stress Oracles
+- **Tool & Model:** GitHub Copilot Agent Mode *(Model: Auto – mai-code-2-flash)*
+- **Skill Used:** None
+- **Goal:** Write independent oracle `.input` and `.expected` files for Scenario `S6` (Spurious Exit on Empty Lot, `LC4`) and Scenario `S7` (Boundary Stress across `0` and `CAPACITY` plus duplicate sensor triggers `EB12` and `XB9`).
+- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, `tracecheck/tracecheck.py`, and `scenarios/S1`–`S5`.
+- **Prompt Summary:** Requested `S6_spurious_exit.{input,expected}` and `S7_boundary_stress.{input,expected}` verifying `E4`, `J1`, `J2`, `A1`, `A2`, and `P1`–`P4`.
+- **What Was Accepted:** `scenarios/S6_spurious_exit.{input,expected}` (accepted on first pass) and `scenarios/S7_boundary_stress.{input,expected}` (accepted after fixes).
+- **What Was Wrong / Corrected (Rejection #3):**
+    - *Issue:* In `S7_boundary_stress`, the agent (1) placed duplicate `entry_car_detected` (`@420ms`) before `entry_barrier_cmd(CLOSE)` (`@400ms`) in `.expected`; (2) scheduled simultaneous `@650ms` entry and exit detections causing non-deterministic log ordering; and (3) tested `XB9` by sending `exit_car_detected` at `@1150ms` when the exit lane was `IDLE` (which triggers `XB1` to open the barrier rather than ignoring a duplicate sensor in `XB9`, leaving the barrier dangling open).
+    - *How Caught & Fixed:* Verified transitions `EB12` and `XB9` in `SPEC.md` Section 5.2; rejected the `IDLE` trigger, moved the duplicate `exit_car_detected` to `@820ms` while the exit lane is `CLOSING`, staggered the `@650ms` arrival (`@650ms` entry / `@660ms` exit), and corrected the `entry_barrier_cmd(CLOSE)` vs. `entry_car_detected` event order.
