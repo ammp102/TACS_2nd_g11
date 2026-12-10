@@ -39,6 +39,17 @@ This log tracks all significant AI-assisted tasks for the Parking Lot Controller
   - *Issue:* The agent attempted to log `SpaceCountUpdated` events directly from `EntryBarrierLogic` upon receiving `LotFull` instead of letting `LotCoordinator` exclusively manage space counts.
   - *How Caught & Fixed:* Caught during review against `AGENTS.md` Section 3 (exclusive ownership of `free_spaces` by `LotCoordinator`); removed the rogue logging action and verified strict compliance with `SPEC.md` Section 5.5.
 
+### Entry 4 – Implement `LC1`–`LC4` and Unit Tests in `LotCoordinatorLogic.java`
+- **Tool & Model:** Gemini
+- **Skill Used:** None
+- **Goal:** Complete the pure decision function in `LotCoordinatorLogic.java` (`LC1`–`LC4`) with capacity-bound invariants (`P1`), add isolated JUnit 5 unit tests (`LotCoordinatorLogicTest.java`), and resolve the merge conflict with `origin/main`.
+- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, `LotCoordinatorLogic.java`, `LotCoordinatorRunner.java`, `Action.java`, `Message.java`, `EventLogger.java`, `Config.java`, and `scenarios/S2_*` and `scenarios/S6_*`.
+- **Prompt Summary:** Bundled the coordinator context files, requested the `LC1`–`LC4` implementation and unit tests, and then resolved a merge conflict after `main` updated `LotCoordinatorLogic.java` and `S2_lot_full_recovery.expected`.
+- **What Was Accepted:** Pure `LotCoordinatorLogic.step(...)` covering `LC1`–`LC4` (including `SpaceCountUpdated(...)` logging on `LC1`/`LC3`, `LotFull` on `LC2`, and `SpuriousExitIgnored` on `LC4`), `State` invariant validation (`0 <= freeSpaces <= capacity`), and `LotCoordinatorLogicTest.java`.
+- **What Was Wrong / Corrected (Rejection #4):**
+  - *Issue:* The initial automation script assumed `mvn test -Dtest=LotCoordinatorLogicTest` would succeed immediately, which failed because `ScenarioTest.java` was placed in `src/main/java` instead of `src/test/java` and `ParkingLotController.java` was still empty on `main`.
+  - *How Caught & Fixed:* Inspected the Maven compiler output, adjusted verification to compile `LotCoordinatorLogic.java` directly with `javac --release 21 -Xlint:all -Werror`, flagged the test-path issue for Infra, and kept the superset `LC1`–`LC4` implementation during the `origin/main` merge.
+
 ---
 
 ## Member B (Carlos)
