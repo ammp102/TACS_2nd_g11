@@ -104,7 +104,7 @@ The parking lot controller manages vehicle entry and exit for a single-entry, si
 
 ### 5.1 Structural Architecture
 
-Three OS threads (`EntryBarrier`, `ExitBarrier`, and `LotCoordinator`) communicate only by sending messages to each receiver's single bounded blocking queue (`ArrayBlockingQueue`)[cite: 3, 4]. Sensors, actuators, and timers connect to the controller through these queues[cite: 4].
+Three OS threads (`EntryBarrier`, `ExitBarrier`, and `LotCoordinator`) communicate only by sending messages to each receiver's single bounded blocking queue (`ArrayBlockingQueue`). Sensors, actuators, and timers connect to the controller through these queues.
 
 ```mermaid
 flowchart LR
@@ -254,62 +254,26 @@ sequenceDiagram
 
 | Message | Sender | Receiver | Payload | Description |
 | --- | --- | --- | --- | --- |
-| `entry_car_detected` | Entry Sensor | `EntryBarrier` | — | Car arrived at entry.
-
- |
-| `entry_car_cleared` | Entry Sensor | `EntryBarrier` | — | Car cleared entry barrier or backed away.
-
- |
-| `entry_barrier_opened` | Entry Limit Switch | `EntryBarrier` | — | Entry barrier is fully open.
-
- |
-| `entry_barrier_closed` | Entry Limit Switch | `EntryBarrier` | — | Entry barrier is fully closed.
-
- |
-| `exit_car_detected` | Exit Sensor | `ExitBarrier` | — | Car arrived at exit.
-
- |
-| `exit_car_cleared` | Exit Sensor | `ExitBarrier` | — | Car cleared exit barrier.
-
- |
-| `exit_barrier_opened` | Exit Limit Switch | `ExitBarrier` | — | Exit barrier is fully open.
-
- |
-| `exit_barrier_closed` | Exit Limit Switch | `ExitBarrier` | — | Exit barrier is fully closed.
-
- |
+| `entry_car_detected` | Entry Sensor | `EntryBarrier` | — | Car arrived at entry. |
+| `entry_car_cleared` | Entry Sensor | `EntryBarrier` | — | Car cleared entry barrier or backed away. |
+| `entry_barrier_opened` | Entry Limit Switch | `EntryBarrier` | — | Entry barrier is fully open. |
+| `entry_barrier_closed` | Entry Limit Switch | `EntryBarrier` | — | Entry barrier is fully closed. |
+| `exit_car_detected` | Exit Sensor | `ExitBarrier` | — | Car arrived at exit. |
+| `exit_car_cleared` | Exit Sensor | `ExitBarrier` | — | Car cleared exit barrier. |
+| `exit_barrier_opened` | Exit Limit Switch | `ExitBarrier` | — | Exit barrier is fully open. |
+| `exit_barrier_closed` | Exit Limit Switch | `ExitBarrier` | — | Exit barrier is fully closed. |
 | `ReserveSpace` | `EntryBarrier` | `LotCoordinator` | — | Requests one free space before opening entry barrier. |
 | `SpaceReserved` | `LotCoordinator` | `EntryBarrier` | — | Confirms one space was reserved. |
-| `LotFull` | `LotCoordinator` | `EntryBarrier` | — | Denies entry because `free_spaces == 0`.
-
- |
-| `ReleaseSpace` | `ExitBarrier` / `EntryBarrier` | `LotCoordinator` | — | Frees one space after exit (`J2`) or entry open jam (`E1`).
-
- |
-| `BarrierTimerExpired` | Timer Service | `EntryBarrier` / `ExitBarrier` | `timerId` | `BARRIER_TIMEOUT` elapsed before limit-switch confirmation.
-
- |
-| `PassageTimerExpired` | Timer Service | `EntryBarrier` / `ExitBarrier` | `timerId` | `PASSAGE_TIMEOUT` elapsed while car is still under barrier.
-
- |
-| `entry_barrier_cmd` | `EntryBarrier` | Entry Actuator | `OPEN | CLOSE` | Commands entry barrier motor.
-
- |
-| `entry_display` | `EntryBarrier` | Entry Sign | `IDLE | ENTER | FULL | FAULT` | Updates entry sign.
-
- |
-| `exit_barrier_cmd` | `ExitBarrier` | Exit Actuator | `OPEN | CLOSE` | Commands exit barrier motor.
-
- |
-| `alarm` | `EntryBarrier` / `ExitBarrier` | Alarm Actuator | `ON | OFF` | Turns the fault alarm on or off.
-
- |
-| `SpaceCountUpdated` | `LotCoordinator` | Event Log | `free` (`int`) | Logs updated `free_spaces` count for `tracecheck` (`P1`).
-
- |
-| `SpuriousExitIgnored` | `LotCoordinator` | Event Log | — | Logs an ignored `ReleaseSpace` when lot is already empty (`E4`).
-
- |
+| `LotFull` | `LotCoordinator` | `EntryBarrier` | — | Denies entry because `free_spaces == 0`. |
+| `ReleaseSpace` | `ExitBarrier` / `EntryBarrier` | `LotCoordinator` | — | Frees one space after exit (`J2`) or entry open jam (`E1`). |
+| `BarrierTimerExpired` | Timer Service | `EntryBarrier` / `ExitBarrier` | `timerId` | `BARRIER_TIMEOUT` elapsed before limit-switch confirmation. |
+| `PassageTimerExpired` | Timer Service | `EntryBarrier` / `ExitBarrier` | `timerId` | `PASSAGE_TIMEOUT` elapsed while car is still under barrier. |
+| `entry_barrier_cmd` | `EntryBarrier` | Entry Actuator | `OPEN / CLOSE` | Commands entry barrier motor. |
+| `entry_display` | `EntryBarrier` | Entry Sign | `IDLE / ENTER / FULL / FAULT` | Updates entry sign. |
+| `exit_barrier_cmd` | `ExitBarrier` | Exit Actuator | `OPEN / CLOSE` | Commands exit barrier motor. |
+| `alarm` | `EntryBarrier` / `ExitBarrier` | Alarm Actuator | `ON / OFF` | Turns the fault alarm on or off. |
+| `SpaceCountUpdated` | `LotCoordinator` | Event Log | `free` (`int`) | Logs updated `free_spaces` count for `tracecheck` (`P1`). |
+| `SpuriousExitIgnored` | `LotCoordinator` | Event Log | — | Logs an ignored `ReleaseSpace` when lot is already empty (`E4`). |
 
 ---
 

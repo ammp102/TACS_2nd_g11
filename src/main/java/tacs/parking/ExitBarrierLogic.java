@@ -20,7 +20,7 @@ public final class ExitBarrierLogic {
 
     public record State(Phase phase, long nextTimerId, long activeTimerId) {
         public static State initial() {
-            return new State(Phase.IDLE, 100_000L, 0L);
+            return new State(Phase.IDLE, 1L, 0L);
         }
     }
 

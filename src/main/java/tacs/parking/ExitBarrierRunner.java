@@ -39,10 +39,11 @@ public final class ExitBarrierRunner implements Runnable {
         try {
             boolean accepted = inbox.offer(message, 1, TimeUnit.SECONDS);
             if (!accepted) {
-                throw new IllegalStateException("ExitBarrier inbox queue full; dropped: " + message);
+                logSink.accept("ExitBarrier inbox queue full; dropped: " + message);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
+            logSink.accept("ExitBarrier send interrupted; dropped: " + message);
         }
     }
 

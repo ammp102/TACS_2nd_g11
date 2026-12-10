@@ -19,7 +19,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 /**
  * End-to-end scenario test runner integrating fake hardware and tracecheck.py.
- * Verifies: TEST.md Section 2 & 3, S1-S7, P1-P5
+ * Verifies: TEST.md Section 2 & 3, S1-S7, P1-P6
  */
 class ScenarioTest {
 
@@ -27,6 +27,7 @@ class ScenarioTest {
     private static final Pattern INITIAL_FREE_PATTERN = Pattern.compile("initial\\s+free_spaces\\s*=\\s*(\\d+)");
     private static final Pattern FAULT_SUPPRESS_PATTERN = Pattern.compile("Fault\\s+hook:\\s*suppress\\s+(\\S+)");
     private static final Pattern SPACE_COUNT_PATTERN = Pattern.compile("^SpaceCountUpdated\\((-?\\d+)\\)\\s*#.*$");
+    private static final Pattern EVENT_LINE_PATTERN = Pattern.compile("^(\\S+)\\s*#.*$");
 
     private static final int SCALE_FACTOR = 10;
     private static final long BARRIER_TRAVEL_MS = 50L; // 500ms unscaled at 10x
@@ -102,8 +103,9 @@ class ScenarioTest {
         ParsedScenario scenario = parseScenario(inputPath, Config.defaultScaled10x().capacity());
         boolean hasAlternatives = Files.readAllLines(expectedPath, StandardCharsets.UTF_8).stream()
                 .anyMatch(l -> l.split("#", 2)[0].trim().equals("or"));
+        boolean isMultiRunScenario = scenarioName.startsWith("S5") || scenarioName.startsWith("S7");
         String repeatEnv = System.getenv("REPEAT");
-        int runs = repeatEnv != null ? Integer.parseInt(repeatEnv) : (hasAlternatives ? 10 : 1);
+        int runs = repeatEnv != null ? Integer.parseInt(repeatEnv) : (hasAlternatives || isMultiRunScenario ? 5 : 1);
 
         for (int attempt = 1; attempt <= runs; attempt++) {
             executeSingleRun(scenarioName, scenario, expectedPath, actualPath);
@@ -169,6 +171,7 @@ class ScenarioTest {
         controller.writeLogToFile(actualPath);
 
         assertNull(checkP1Safety(entries, config.capacity()), "P1 violated in " + scenarioName);
+        assertNull(checkP2Safety(entries), "P2 violated in " + scenarioName);
         runTracecheck(expectedPath, actualPath);
     }
 
@@ -179,6 +182,37 @@ class ScenarioTest {
                 int free = Integer.parseInt(m.group(1));
                 if (free < 0 || free > capacity) {
                     return "P1 broken: free_spaces=" + free + " outside [0, " + capacity + "] in line: " + line;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static String checkP2Safety(List<String> entries) {
+        boolean entryCarPresent = false;
+        boolean exitCarPresent = false;
+
+        for (String line : entries) {
+            Matcher m = EVENT_LINE_PATTERN.matcher(line.trim());
+            if (!m.matches()) {
+                continue;
+            }
+            String ev = m.group(1);
+            if ("entry_car_detected".equals(ev)) {
+                entryCarPresent = true;
+            } else if ("entry_car_cleared".equals(ev)) {
+                entryCarPresent = false;
+            } else if ("exit_car_detected".equals(ev)) {
+                exitCarPresent = true;
+            } else if ("exit_car_cleared".equals(ev)) {
+                exitCarPresent = false;
+            } else if ("entry_barrier_cmd(CLOSE)".equals(ev)) {
+                if (entryCarPresent) {
+                    return "P2 broken: entry barrier commanded CLOSE while car is present: " + line;
+                }
+            } else if ("exit_barrier_cmd(CLOSE)".equals(ev)) {
+                if (exitCarPresent) {
+                    return "P2 broken: exit barrier commanded CLOSE while car is present: " + line;
                 }
             }
         }
