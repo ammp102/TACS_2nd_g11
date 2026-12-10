@@ -11,7 +11,7 @@ import java.util.function.Consumer;
  */
 public final class ParkingLotController {
     private final EventLogger logger;
-    private final TimerService timerService;
+    private final List<TimerService> timerServices;
     private final EntryBarrierRunner entryRunner;
     private final ExitBarrierRunner exitRunner;
     private final LotCoordinatorRunner coordinatorRunner;
@@ -22,9 +22,11 @@ public final class ParkingLotController {
 
     public ParkingLotController(Config config, int initialFreeSpaces, Consumer<Action> actuatorSink) {
         this.logger = new EventLogger();
-        this.timerService = new TimerService();
-        this.entryRunner = new EntryBarrierRunner(config, logger::log, timerService, actuatorSink);
-        this.exitRunner = new ExitBarrierRunner(config, logger::log, timerService, actuatorSink);
+        TimerService entryTimerService = new TimerService();
+        TimerService exitTimerService = new TimerService();
+        this.timerServices = List.of(entryTimerService, exitTimerService);
+        this.entryRunner = new EntryBarrierRunner(config, logger::log, entryTimerService, actuatorSink);
+        this.exitRunner = new ExitBarrierRunner(config, logger::log, exitTimerService, actuatorSink);
         this.coordinatorRunner = new LotCoordinatorRunner(config, logger::log, initialFreeSpaces);
 
         this.entryRunner.setCoordinatorSink(coordinatorRunner::send);
@@ -33,7 +35,9 @@ public final class ParkingLotController {
     }
 
     public void start() {
-        timerService.start();
+        for (TimerService ts : timerServices) {
+            ts.start();
+        }
         coordinatorRunner.start();
         entryRunner.start();
         exitRunner.start();
@@ -43,7 +47,9 @@ public final class ParkingLotController {
         entryRunner.stop();
         exitRunner.stop();
         coordinatorRunner.stop();
-        timerService.stop();
+        for (TimerService ts : timerServices) {
+            ts.stop();
+        }
     }
 
     public void sendToEntry(Message msg) {

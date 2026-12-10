@@ -28,14 +28,16 @@ This log tracks all significant AI-assisted tasks for the Parking Lot Controller
   - *Issue:* The generated bash script used a day-numbered branch name (`oracles/day3-s2-s3`) instead of a clean feature-based branch name.
   - *How Caught & Fixed:* Rejected the branch name during review and had the script regenerated using `oracles/s2-s3-scenarios`, then rebased onto `main` after the previous PR merged.
 
-### Entry 3 – Implement `S2` & `S3` Controller Logic *(Upcoming – Controller Role)*
-- **Tool & Model:** *(TBD – e.g., GitHub Copilot Agent Mode / Claude Code)*
-- **Skill Used:** *(TBD)*
+### Entry 3 – Implement `S2` & `S3` Controller Logic
+- **Tool & Model:** Gemini 2.5 Pro / GitHub Copilot Agent Mode
+- **Skill Used:** None
 - **Goal:** Implement `S2` (`EB3`, `EB4`, `LC2`) and `S3` (`EB7`, `EB9`, `XB4`, `XB6`, `PassageTimer` with `timerId`) test-first in Java 21+.
-- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, and the existing Java skeleton.
-- **Prompt Summary:** *(To be filled after execution)*
-- **What Was Accepted:** *(To be filled after execution)*
-- **What Was Wrong / Corrected:** *(To be filled after code review)*
+- **Context Provided:** `SPEC.md`, `TEST.md`, `AGENTS.md`, `scenarios/S2*`, `scenarios/S3*`, and the existing Java active-object implementation.
+- **Prompt Summary:** Implement the decision transitions for lot full recovery (`EB3`, `EB4`, `LC2`) and passage stall handling (`EB7`, `EB9`, `XB4`, `XB6`) in pure functions without changing any expected logs.
+- **What Was Accepted:** Pure decision functions in `EntryBarrierLogic.java`, `ExitBarrierLogic.java`, and `LotCoordinatorLogic.java` passing `S2` and `S3` cleanly.
+- **What Was Wrong / Corrected (Rejection #3):**
+  - *Issue:* The agent attempted to log `SpaceCountUpdated` events directly from `EntryBarrierLogic` upon receiving `LotFull` instead of letting `LotCoordinator` exclusively manage space counts.
+  - *How Caught & Fixed:* Caught during review against `AGENTS.md` Section 3 (exclusive ownership of `free_spaces` by `LotCoordinator`); removed the rogue logging action and verified strict compliance with `SPEC.md` Section 5.5.
 
 ---
 
@@ -101,3 +103,16 @@ This log tracks all significant AI-assisted tasks for the Parking Lot Controller
 - **What Was Wrong / Corrected (Rejection #3):**
     - *Issue:* In `S7_boundary_stress`, the agent (1) placed duplicate `entry_car_detected` (`@420ms`) before `entry_barrier_cmd(CLOSE)` (`@400ms`) in `.expected`; (2) scheduled simultaneous `@650ms` entry and exit detections causing non-deterministic log ordering; and (3) tested `XB9` by sending `exit_car_detected` at `@1150ms` when the exit lane was `IDLE` (which triggers `XB1` to open the barrier rather than ignoring a duplicate sensor in `XB9`, leaving the barrier dangling open).
     - *How Caught & Fixed:* Verified transitions `EB12` and `XB9` in `SPEC.md` Section 5.2; rejected the `IDLE` trigger, moved the duplicate `exit_car_detected` to `@820ms` while the exit lane is `CLOSING`, staggered the `@650ms` arrival (`@650ms` entry / `@660ms` exit), and corrected the `entry_barrier_cmd(CLOSE)` vs. `entry_car_detected` event order.
+
+---
+
+### Entry 4 – Complete Concurrency Hardening and CI Pipeline
+- **Tool & Model:** Claude 3.7 Sonnet / GitHub Copilot Agent Mode
+- **Skill Used:** None
+- **Goal:** Decouple shared timer service to give each barrier independent OS-isolated timer threads, eliminate artificial timer ID offsets, integrate explicit P2 safety checking in the test harness, and add GitHub Actions CI.
+- **Context Provided:** `AGENTS.md`, `SPEC.md`, `TEST.md`, `ScenarioTest.java`, and `pom.xml`.
+- **Prompt Summary:** Refactor `ParkingLotController` to instantiate isolated `TimerService` objects per barrier runner, update `ExitBarrierLogic` to start timer IDs cleanly at `1L`, add programmatic `checkP2Safety` validation, and create `.github/workflows/ci.yml`.
+- **What Was Accepted:** Decoupled timer services, clean unit tests for entry/exit logics, P2 safety check in `ScenarioTest`, and `.github/workflows/ci.yml`.
+- **What Was Wrong / Corrected (Rejection #4):**
+  - *Issue:* The agent initially left `send()` throwing uncaught `IllegalStateException` on queue timeout when invoked by the background timer thread, which would kill timer threads silently.
+  - *How Caught & Fixed:* Caught during review against `AGENTS.md` Section 3; replaced the uncaught exception with explicit logging to the thread-safe `logSink` and preserved thread interrupt flags.

@@ -16,6 +16,7 @@ entry_barrier_cmd(CLOSE)
 exit_car_cleared
 exit_barrier_cmd(CLOSE)
 entry_barrier_closed
+entry_display(IDLE)
 exit_barrier_closed
 ReleaseSpace
 SpaceCountUpdated(1)                         # P1

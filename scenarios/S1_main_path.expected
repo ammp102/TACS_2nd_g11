@@ -3,7 +3,9 @@
 
 # --- J1: Vehicle Entry ---
 entry_car_detected
+ReserveSpace
 SpaceCountUpdated(1)                         # Verifies: P1 (0 <= 1 <= 2)
+SpaceReserved
 entry_display(ENTER)
 entry_barrier_cmd(OPEN)                      # Verifies: P3 (within ENTRY_DECISION_LIMIT of entry_car_detected)
 entry_barrier_opened
@@ -19,4 +21,5 @@ exit_barrier_opened
 exit_car_cleared
 exit_barrier_cmd(CLOSE)                      # Verifies: P2 (only after exit_car_cleared)
 exit_barrier_closed
+ReleaseSpace
 SpaceCountUpdated(2)                         # Verifies: P1 (0 <= 2 <= 2)

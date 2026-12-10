@@ -3,9 +3,9 @@ package tacs.parking;
 import java.util.List;
 
 /**
- * Pure decision function for EntryBarrier (S1-S2: EB1, EB2, EB3, EB4, EB5, EB8, EB10).
+ * Pure decision function for EntryBarrier (EB1-EB12).
  * No I/O, threads, locks, or clock calls allowed.
- * Implements: SPEC.md Section 5.2 (EntryBarrier), J1, A1, P2, P3
+ * Implements: SPEC.md Section 5.2 (EntryBarrier), J1, A1, E1, E3, P2, P3, P5, P6
  */
 public final class EntryBarrierLogic {
 
@@ -86,9 +86,26 @@ public final class EntryBarrierLogic {
                             new Action.StartPassageTimer(passageTimerId)
                     ));
                 }
+                // Implements: EB6 (Entry barrier failed to open within barrier timeout -> alarm ON, display FAULT, rollback reservation -> E1, P5)
+                if (event instanceof Message.BarrierTimerExpired t && t.timerId() == state.activeTimerId()) {
+                    State next = new State(Phase.FAULT, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.AlarmCmd(Action.AlarmState.ON),
+                            new Action.EntryDisplayCmd(Action.DisplayState.FAULT),
+                            new Action.SendToCoordinator(new Message.ReleaseSpace())
+                    ));
+                }
+                // Implements: EB12 (Ignored events)
                 yield new DecisionResult(state, List.of());
             }
             case OPEN_WAIT_CLEAR -> {
+                // Implements: EB7 (Vehicle stalled in entry passage -> alarm ON, hold barrier OPEN in STALLED -> E3, P2, P6)
+                if (event instanceof Message.PassageTimerExpired t && t.timerId() == state.activeTimerId()) {
+                    State next = new State(Phase.STALLED, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.AlarmCmd(Action.AlarmState.ON)
+                    ));
+                }
                 // Implements: EB8 (Car cleared -> cancel passage timer, close barrier, start barrier timer -> P2)
                 if (event instanceof Message.EntryCarCleared) {
                     long closeTimerId = state.nextTimerId();
@@ -99,6 +116,20 @@ public final class EntryBarrierLogic {
                             new Action.StartBarrierTimer(closeTimerId)
                     ));
                 }
+                // Implements: EB12 (Ignored events)
+                yield new DecisionResult(state, List.of());
+            }
+            case STALLED -> {
+                // Implements: EB9 (Stalled vehicle finally cleared entry -> close barrier, start barrier timer -> E3, P2)
+                if (event instanceof Message.EntryCarCleared) {
+                    long closeTimerId = state.nextTimerId();
+                    State next = new State(Phase.CLOSING, closeTimerId + 1L, closeTimerId);
+                    yield new DecisionResult(next, List.of(
+                            new Action.EntryBarrierCmd(Action.BarrierDirection.CLOSE),
+                            new Action.StartBarrierTimer(closeTimerId)
+                    ));
+                }
+                // Implements: EB12 (Ignored events)
                 yield new DecisionResult(state, List.of());
             }
             case CLOSING -> {
@@ -110,9 +141,19 @@ public final class EntryBarrierLogic {
                             new Action.EntryDisplayCmd(Action.DisplayState.IDLE)
                     ));
                 }
+                // Implements: EB11 (Entry barrier failed to close within barrier timeout -> alarm ON, display FAULT -> E1, P5)
+                if (event instanceof Message.BarrierTimerExpired t && t.timerId() == state.activeTimerId()) {
+                    State next = new State(Phase.FAULT, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.AlarmCmd(Action.AlarmState.ON),
+                            new Action.EntryDisplayCmd(Action.DisplayState.FAULT)
+                    ));
+                }
+                // Implements: EB12 (Ignored events)
                 yield new DecisionResult(state, List.of());
             }
-            case STALLED, FAULT -> new DecisionResult(state, List.of());
+            // Implements: EB12 (Ignored events in latched FAULT state)
+            case FAULT -> new DecisionResult(state, List.of());
         };
     }
 }

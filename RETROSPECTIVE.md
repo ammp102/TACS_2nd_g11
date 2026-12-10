@@ -1,0 +1,41 @@
+# Project Retrospective – Group 11 (Parking Lot Controller)
+
+## 1. What Worked Well
+
+- **Model-Driven & Test-First Development:** Specifying the state machines (`EB1`–`EB12`, `XB1`–`XB9`, `LC1`–`LC4`) and temporal properties (`P1`–`P6`) in `SPEC.md` before coding gave the team and AI agents clear contracts. Writing test oracles (`.input` and `.expected`) before touching controller code prevented regression bugs and test pollution.
+- **Pure Decision Functions:** Decoupling state transition logic into pure functions without I/O or threads (`EntryBarrierLogic`, `ExitBarrierLogic`, `LotCoordinatorLogic`) made the controller completely deterministic, straightforward to unit test, and easy to review against the Mermaid state diagrams.
+- **Tracecheck & Event Logging:** The line-by-line event log comparison via `tracecheck.py` caught subtle causal ordering defects in concurrent execution (such as `S5` concurrent entry and exit) that standard assertion tests would easily miss.
+- **Automated Verification Gate:** Embedding SpotBugs, strict compiler warnings (`-Xlint:all -Werror`), programmatic safety checks (`checkP1Safety`, `checkP2Safety`), and JUnit 5 in a single `mvn clean test` command provided instant verification.
+
+---
+
+## 2. What Did Not Work Well & Challenges Faced
+
+- **Agent Hallucinations in Concurrency Oracles:** In early scenario drafts (`S5` and `S7`), AI agents generated physically or causally impossible event orders (e.g., releasing spaces before barrier closing confirmation or simultaneously scheduling contradictory sensor triggers). Human review of `tracecheck.py`'s `align()` algorithm was necessary to reject and correct them.
+- **Timer Sharing & State Leaks:** The initial agent implementation shared a single `TimerService` instance across both barriers and used an artificial `100_000L` timer ID offset. This broke the rule against shared mutable state between independent barrier lanes and was subsequently refactored to give each barrier its own decoupled timer service.
+- **Error Handling Edge Cases:** AI agents frequently relied on default unhandled exceptions or silent message drops when queues filled or threads received interrupts. Enforcing clean recovery and explicit logging required strict prompt constraints and code reviews.
+
+---
+
+## 3. Human-Agent Collaboration & Mistakes Caught
+
+The team operated under a clear division of roles: human engineers owned specifications, requirements, design review, and final acceptance, while AI agents assisted with drafting scenario templates, boilerplate active-object scaffolding, and pure function stubs.
+
+Key agent mistakes identified and corrected:
+1. **Missing Coordinator Protocol Messages:** The agent omitted internal coordinator messages (`ReserveSpace`, `SpaceReserved`, `ReleaseSpace`) in the initial `S1` expected log.
+2. **Causally Impossible Concurrency Branches:** In `S5a` and `S5b`, the agent placed `ReleaseSpace` prior to `exit_barrier_closed` and misaligned concurrent timestamps.
+3. **Invalid Transition Triggers Under Idle Lane:** In `S7`, the agent scheduled duplicate `exit_car_detected` while the lane was `IDLE`, causing the barrier to open rather than testing the ignored-event transition (`XB9`).
+4. **Shared Timer Mutex:** The agent created a single shared `TimerService` with locks across barrier runners, violating the active-object isolation principle.
+
+---
+
+## 4. Personal Reflections
+
+### Andre
+> *"Driving the test-first plan and scenario oracles reinforced the critical importance of formal specifications. When prompting agents for test oracles, without strict temporal boundary definitions, agents write expected outputs that accommodate the code's bugs rather than enforcing system requirements. Catching missing internal protocol messages in early iterations demonstrated that agentic generation requires rigorous human-in-the-loop review."*
+
+### Carlos
+> *"Focusing on the active-object architecture and state machine implementation showed how powerful pure decision functions are in embedded systems. Verifying the Java records and pattern-matching switch statements against the Mermaid diagrams allowed us to guarantee line-by-line conformance with SPEC.md Section 5.2. Having SpotBugs and strict compiler checks automated in Maven saved hours of debugging."*
+
+### Tomás
+> *"Building the Maven infrastructure, CI pipeline, and concurrent stress oracles (`S5`–`S7`) highlighted how fragile multi-threaded tests can be when timing isn't scaled properly. Spotting the agent's faulty assumptions regarding concurrent event ordering in `S5b` proved that understanding the oracle matcher (`tracecheck`) is essential when verifying non-deterministic thread interleavings."*
