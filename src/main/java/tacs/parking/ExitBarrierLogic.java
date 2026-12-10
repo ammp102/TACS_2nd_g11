@@ -3,9 +3,9 @@ package tacs.parking;
 import java.util.List;
 
 /**
- * Pure decision function for ExitBarrier (S1: XB1, XB2, XB5, XB7).
+ * Pure decision function for ExitBarrier (XB1-XB9).
  * No I/O, threads, locks, or clock calls allowed.
- * Implements: SPEC.md Section 5.2 (ExitBarrier), J2, P2, P4
+ * Implements: SPEC.md Section 5.2 (ExitBarrier), J2, E2, E3, P2, P4, P5, P6
  */
 public final class ExitBarrierLogic {
 
@@ -44,6 +44,7 @@ public final class ExitBarrierLogic {
                             new Action.StartBarrierTimer(timerId)
                     ));
                 }
+                // Implements: XB9 (Ignored events)
                 yield new DecisionResult(state, List.of());
             }
             case OPENING -> {
@@ -56,9 +57,24 @@ public final class ExitBarrierLogic {
                             new Action.StartPassageTimer(passageTimerId)
                     ));
                 }
+                // Implements: XB3 (Exit barrier failed to open within barrier timeout -> alarm ON, FAULT -> P5)
+                if (event instanceof Message.BarrierTimerExpired t && t.timerId() == state.activeTimerId()) {
+                    State next = new State(Phase.FAULT, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.AlarmCmd(Action.AlarmState.ON)
+                    ));
+                }
+                // Implements: XB9 (Ignored events)
                 yield new DecisionResult(state, List.of());
             }
             case OPEN_WAIT_CLEAR -> {
+                // Implements: XB4 (Vehicle stalled in exit passage -> alarm ON, hold barrier OPEN in STALLED -> P2, P6)
+                if (event instanceof Message.PassageTimerExpired t && t.timerId() == state.activeTimerId()) {
+                    State next = new State(Phase.STALLED, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.AlarmCmd(Action.AlarmState.ON)
+                    ));
+                }
                 // Implements: XB5 (Car cleared exit -> cancel passage timer, close barrier, start barrier timer -> P2)
                 if (event instanceof Message.ExitCarCleared) {
                     long closeTimerId = state.nextTimerId();
@@ -69,6 +85,20 @@ public final class ExitBarrierLogic {
                             new Action.StartBarrierTimer(closeTimerId)
                     ));
                 }
+                // Implements: XB9 (Ignored events)
+                yield new DecisionResult(state, List.of());
+            }
+            case STALLED -> {
+                // Implements: XB6 (Stalled vehicle finally cleared exit -> close barrier, start barrier timer -> P2)
+                if (event instanceof Message.ExitCarCleared) {
+                    long closeTimerId = state.nextTimerId();
+                    State next = new State(Phase.CLOSING, closeTimerId + 1L, closeTimerId);
+                    yield new DecisionResult(next, List.of(
+                            new Action.ExitBarrierCmd(Action.BarrierDirection.CLOSE),
+                            new Action.StartBarrierTimer(closeTimerId)
+                    ));
+                }
+                // Implements: XB9 (Ignored events)
                 yield new DecisionResult(state, List.of());
             }
             case CLOSING -> {
@@ -80,9 +110,18 @@ public final class ExitBarrierLogic {
                             new Action.SendToCoordinator(new Message.ReleaseSpace())
                     ));
                 }
+                // Implements: XB8 (Exit barrier failed to close within barrier timeout -> alarm ON, FAULT -> P5)
+                if (event instanceof Message.BarrierTimerExpired t && t.timerId() == state.activeTimerId()) {
+                    State next = new State(Phase.FAULT, state.nextTimerId(), 0L);
+                    yield new DecisionResult(next, List.of(
+                            new Action.AlarmCmd(Action.AlarmState.ON)
+                    ));
+                }
+                // Implements: XB9 (Ignored events)
                 yield new DecisionResult(state, List.of());
             }
-            case STALLED, FAULT -> new DecisionResult(state, List.of());
+            // Implements: XB9 (Ignored events in latched FAULT state)
+            case FAULT -> new DecisionResult(state, List.of());
         };
     }
 }
