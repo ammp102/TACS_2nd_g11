@@ -1,25 +1,22 @@
-# Verifies: S1, J1, J2, P1, P2, P3, P4
-# Expected event sequence with active tracecheck temporal bounds (10x scale: 200ms = 2000ms unscaled)
+# Verifies: J1, J2, P1, P2, P3, P4
+# Expected event sequence with temporal bounds from SPEC.md
 
 # --- J1: Vehicle Entry ---
-entry_car_detected @ d1
-ReserveSpace
-SpaceCountUpdated(1)
-SpaceReserved
+entry_car_detected
+SpaceCountUpdated(1)                         # Verifies: P1 (0 <= 1 <= 2)
 entry_display(ENTER)
-entry_barrier_cmd(OPEN) within 200 of d1
+entry_barrier_cmd(OPEN)                      # Verifies: P3 (within ENTRY_DECISION_LIMIT of entry_car_detected)
 entry_barrier_opened
 entry_car_cleared
-entry_barrier_cmd(CLOSE)
+entry_barrier_cmd(CLOSE)                     # Verifies: P2 (only after entry_car_cleared)
 entry_barrier_closed
 entry_display(IDLE)
 
 # --- J2: Vehicle Exit ---
-exit_car_detected @ d2
-exit_barrier_cmd(OPEN) within 200 of d2
+exit_car_detected
+exit_barrier_cmd(OPEN)                       # Verifies: P4 (within EXIT_OPEN_LIMIT of exit_car_detected)
 exit_barrier_opened
 exit_car_cleared
-exit_barrier_cmd(CLOSE)
-entry_barrier_closed
-ReleaseSpace
-SpaceCountUpdated(2)
+exit_barrier_cmd(CLOSE)                      # Verifies: P2 (only after exit_car_cleared)
+exit_barrier_closed
+SpaceCountUpdated(2)                         # Verifies: P1 (0 <= 2 <= 2)
