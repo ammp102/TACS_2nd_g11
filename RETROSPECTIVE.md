@@ -17,6 +17,7 @@
 - **Missing Transitions in Incomplete Slices:** Generating state machines across incremental iterations left edge-case transitions unhandled (such as `EB6`, `EB7`, `EB9`, and `EB11` in `EntryBarrierLogic.java`), causing silent test timeouts during passage stall and barrier jam tests until audited against `SPEC.md`.
 - **Early Oracle / Design Drift:** Initial scenario expected logs (`S1` and `S2`) were drafted before `SPEC.md` Section 5 (Design) was finalized, omitting internal coordinator messages (`ReserveSpace`, `SpaceReserved`, `ReleaseSpace`, `SpaceCountUpdated`) and placing timing bounds inside `#` comments where `tracecheck.py` ignored them.
 - **JDK Versioning & Project Layout:** Local JDK versions (Java 11 vs. Java 21) conflicted with Maven, and placing `ScenarioTest.java` under `src/main/java` temporarily blocked `mvn test` compilation.
+- **Error Handling Edge Cases:** AI agents frequently relied on default unhandled exceptions or silent message drops when queues filled or threads received interrupts. Enforcing clean recovery and explicit logging required strict prompt constraints and code reviews.
 
 ---
 
